@@ -95,3 +95,16 @@ Editor en Admin kunnen niet via de API worden toegekend — dit gebeurt handmati
 4. De gebruiker moet **opnieuw inloggen** — het authenticatiecookie bevat de rollen van het moment van inloggen, dus een rolwijziging wordt pas actief na een nieuwe login.
 
 Er staan geen wachtwoorden of sleutels in deze repository.
+
+## Testen
+
+Een apart xUnit-project, `backend.Tests`, zit in dezelfde solution (`backend.sln`) en test via echte HTTP-requests tegen de API (`WebApplicationFactory`).
+
+```
+dotnet test
+```
+
+- **Dekking**: alle tien CRUD-routecombinaties (5 routes x projecten en blogposts: `GET` alle, `GET` op id, `POST`, `PUT`, `DELETE`) worden minstens één keer getest, plus registratie en login met de echte Identity-configuratie.
+- **Geteste scenario's per route-groep**: een publieke `GET` zonder authenticatie, een onbekend id (404), een schrijfverzoek zonder aanmelding (401), een schrijfverzoek als Gast (403), ongeldige invoer zoals een ontbrekend verplicht veld (400), en een toegestane schrijfactie als Editor/Admin — waarbij niet alleen de statuscode wordt gecontroleerd, maar ook dat `POST` het item daadwerkelijk aanmaakt (zichtbaar via een volgende `GET`), `PUT` de wijziging doorvoert (zichtbaar via een volgende `GET`) en `DELETE` het item daadwerkelijk verwijdert (volgende `GET` op hetzelfde id geeft 404).
+- **Opbouw**: elke test volgt Arrange/Act/Assert (als losse, becommentarieerde stappen).
+- **Isolatie**: `CustomWebApplicationFactory` vervangt `PortfolioDbContext` door een unieke in-memory database per testrun. De tests raken dus nooit de echte `PortfolioDb` op SQL Server. Rollen toekennen in tests gebeurt rechtstreeks via `UserManager`/`RoleManager` (het testequivalent van `Scripts/AssignRole.sql`, dat specifiek tegen de echte SQL Server-database is geschreven).

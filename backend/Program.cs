@@ -50,3 +50,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.Run();
+
+// Exposes Program for WebApplicationFactory<Program> in the backend.Tests project.
+public partial class Program { }
