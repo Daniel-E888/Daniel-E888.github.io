@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using backend.Data;
@@ -53,6 +54,25 @@ namespace backend.Controllers
         {
             await _signInManager.SignOutAsync();
             return Ok();
+        }
+
+        // GET: api/Auth/me
+        [HttpGet("me")]
+        [Authorize]
+        public async Task<ActionResult<UserInfoDto>> Me()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            return Ok(new UserInfoDto
+            {
+                Email = user.Email ?? string.Empty,
+                Roles = roles
+            });
         }
     }
 }

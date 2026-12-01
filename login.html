@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>21104727 - login</title>
+    <link rel="stylesheet" href="src/css/style.css" />
+    <script src="src/scripts/auth-nav.js" defer></script>
+    <script src="src/scripts/login.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img class="header_bg" src="assets/images/header_bg.jpg" alt="" />
+      <nav>
+        <ul>
+          <li><a class="button" href="index.html">Index</a></li>
+          <li><a class="button" href="projects.html">Projecten</a></li>
+          <li><a class="button" href="blog.html">Blog</a></li>
+          <li><a class="button" href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <section>
+        <h1 class="form-header">Inloggen</h1>
+        <form id="login-form" method="post">
+          <div class="form-group">
+            <label for="login-email">E-mail:</label>
+            <input type="email" id="login-email" name="email" required />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Wachtwoord:</label>
+            <input type="password" id="login-password" name="password" required />
+          </div>
+          <span class="error-message" id="login-error" aria-live="polite"></span>
+          <span class="success-message" id="login-success" aria-live="polite"></span>
+          <button type="submit">Inloggen</button>
+        </form>
+      </section>
+    </main>
+    <footer>
+      <p>Gemaakt door Daniël Eekhout (21104727)</p>
+    </footer>
+  </body>
+</html>
