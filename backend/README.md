@@ -75,3 +75,23 @@ dotnet run
 ```
 
 Swagger UI is beschikbaar op `/swagger` zodra de app draait (alleen in Development-omgeving).
+
+## Authenticatie en rollen
+
+De API gebruikt **ASP.NET Core Identity** met EF Core (opgeslagen in dezelfde `PortfolioDb`-database als projecten en blogposts).
+
+- `POST /api/auth/register` maakt een nieuwe gebruiker aan via `UserManager` en kent altijd automatisch de rol **Gast** toe. Publieke registratie kan nooit de rol Editor of Admin toekennen.
+- `POST /api/auth/login` meldt een gebruiker aan via `SignInManager` en geeft bij succes een authenticatiecookie terug (401 bij onjuiste gegevens).
+- `POST /api/auth/logout` meldt de gebruiker af.
+- De rollen **Gast**, **Editor** en **Admin** worden automatisch aangemaakt bij het opstarten van de applicatie (`RoleSeeder`, zie `Data/RoleSeeder.cs`).
+
+### Lokale roltoekenning (Editor/Admin)
+
+Editor en Admin kunnen niet via de API worden toegekend — dit gebeurt handmatig, lokaal:
+
+1. Registreer de gebruiker via `POST /api/auth/register` (krijgt de rol Gast).
+2. Start de applicatie minstens één keer zodat de rollen in `AspNetRoles` bestaan.
+3. Open `Scripts/AssignRole.sql`, vul het e-mailadres en de gewenste rol (`Editor` of `Admin`) in, en voer het script uit tegen de `PortfolioDb`-database (bijvoorbeeld via SSMS of `sqlcmd`).
+4. De gebruiker moet **opnieuw inloggen** — het authenticatiecookie bevat de rollen van het moment van inloggen, dus een rolwijziging wordt pas actief na een nieuwe login.
+
+Er staan geen wachtwoorden of sleutels in deze repository.
