@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs;
 using backend.Services;
@@ -32,6 +33,7 @@ namespace backend.Controllers
 
         // POST: api/Projects
         [HttpPost]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<ActionResult<ProjectDto>> PostProject(ProjectCreateDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -40,6 +42,7 @@ namespace backend.Controllers
 
         // PUT: api/Projects/{id}
         [HttpPut("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> PutProject(int id, ProjectCreateDto dto)
         {
             var updated = await _service.UpdateAsync(id, dto);
@@ -48,6 +51,7 @@ namespace backend.Controllers
 
         // DELETE: api/Projects/{id}
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> DeleteProject(int id)
         {
             var deleted = await _service.DeleteAsync(id);

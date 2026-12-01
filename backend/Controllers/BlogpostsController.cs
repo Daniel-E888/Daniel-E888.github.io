@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using backend.DTOs;
 using backend.Services;
@@ -32,6 +33,7 @@ namespace backend.Controllers
 
         // POST: api/Blogposts
         [HttpPost]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<ActionResult<BlogpostDto>> PostBlogpost(BlogpostCreateDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -40,6 +42,7 @@ namespace backend.Controllers
 
         // PUT: api/Blogposts/{id}
         [HttpPut("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> PutBlogpost(int id, BlogpostCreateDto dto)
         {
             var updated = await _service.UpdateAsync(id, dto);
@@ -48,6 +51,7 @@ namespace backend.Controllers
 
         // DELETE: api/Blogposts/{id}
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Editor,Admin")]
         public async Task<IActionResult> DeleteBlogpost(int id)
         {
             var deleted = await _service.DeleteAsync(id);
