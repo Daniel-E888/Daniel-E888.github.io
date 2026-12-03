@@ -4,7 +4,7 @@
 -- De gebruiker moet opnieuw inloggen na het uitvoeren van dit script, zodat het authenticatiecookie
 -- de nieuwe rol bevat.
 
-DECLARE @Email NVARCHAR(256) = 'editor@example.com'; -- pas aan
+DECLARE @Email NVARCHAR(256) = 'test@test.nl'; -- pas aan
 DECLARE @RoleName NVARCHAR(256) = 'Editor';           -- Editor of Admin
 
 DECLARE @UserId NVARCHAR(450) = (SELECT Id FROM AspNetUsers WHERE Email = @Email);
