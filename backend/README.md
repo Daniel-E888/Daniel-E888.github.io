@@ -96,6 +96,52 @@ Editor en Admin kunnen niet via de API worden toegekend — dit gebeurt handmati
 
 Er staan geen wachtwoorden of sleutels in deze repository.
 
+## Frontend, API en database samen
+
+Naast de statische site (`index.html` e.v. in de root van de repo) is er een losse React-frontend in `../frontend`. Beide praten met **dezelfde** API en database; er is maar één backend.
+
+- **Lokaal**: de React-app (Vite, `http://localhost:5173`) proxyt `/api/...`-requests naar de API (`http://localhost:5231`), zie `frontend/vite.config.js`. Voor de browser lijkt dit daardoor één origin, dus is er geen CORS-configuratie nodig voor de React-app. De statische site gebruikt wel een eigen origin (VS Code Live Server), vandaar de `AddCors`/`UseCors("Frontend")`-configuratie in `Program.cs` die specifiek daarvoor is toegevoegd.
+- **Authenticatie blijft op de API**: zowel de React-app als de statische site loggen in via `POST /api/auth/login`. De API zet een authenticatiecookie; de browser stuurt dat cookie vanaf dan automatisch mee (de frontend-code gebruikt overal `credentials: "include"` bij fetch-aanroepen). Er wordt nergens een token handmatig opgeslagen of meegestuurd.
+
+### Van React-component tot database: twee voorbeelden
+
+**Een GET-request (publiek, bv. de projectenlijst):**
+
+```
+ProjectsList.jsx            GET /api/projects              ProjectsController    ProjectService        SQL Server
+  (useEffect)      ----->   (credentials: include)  ----->  GetProjects()   -----> ToDto(_context.Projects)  -----> SELECT ...
+      <-----  JSON (ProjectDto[])  <-----------------------------------------------------------------------------------┘
+```
+
+Er is geen `[Authorize]` op deze route, dus de Identity-cookie-middleware leest de cookie wel uit (als het aanwezig is) maar de autorisatie-check wordt overgeslagen — iedereen, ingelogd of niet, krijgt de data terug.
+
+**Een schrijf-request (bv. een nieuw project aanmaken, alleen Editor/Admin):**
+
+```
+ProjectForm.jsx              POST /api/projects              ASP.NET Core        ProjectsController     ProjectService      SQL Server
+  (handleSubmit)   ----->    (credentials: include,   ----->  cookie-auth   ----->  [Authorize(Roles=    -----> ToEntity +   -----> INSERT ...
+                               body: JSON.stringify)            middleware           "Editor,Admin")]            _context.Add
+                                                                     |                     |
+                                                        1. leest het cookie en zet   2. controleert of de
+                                                           User.Identity op basis        gebruiker één van de
+                                                           van de ingelogde gebruiker    vereiste rollen heeft
+                                                                     |                     |
+                                                              geen cookie -> 401     wel cookie, rol ontbreekt -> 403
+```
+
+Twee plekken zijn dus verantwoordelijk voor beveiliging, en dat zijn bewust twee verschillende lagen:
+
+1. **Authenticatie** gebeurt in de cookie-authenticatie-middleware (`UseAuthentication()` in `Program.cs`), vóór de controller wordt bereikt. Die zet `HttpContext.User` op basis van het meegestuurde cookie, of laat het leeg als er geen (geldig) cookie is.
+2. **Autorisatie** gebeurt in `UseAuthorization()`, die het `[Authorize(Roles = "Editor,Admin")]`-attribuut op de controller-actie afdwingt vóórdat de actiecode draait. Geen geldig cookie geeft 401; een geldig cookie zonder de juiste rol geeft 403. De frontend verbergt de knoppen alleen voor het gebruiksgemak (zie `frontend/README.md`) — de echte controle staat hier, niet in de React-code.
+
+### Cookies en CSRF bij een latere deployment
+
+Lokaal werkt dit zonder extra maatregelen omdat frontend en API via de Vite-proxy op hetzelfde origin lijken te draaien. Bij een deployment waarbij frontend en API op verschillende origins staan (bv. een los gehost React-build en een los gehoste API), verandert dat:
+
+- Het cookie moet dan `SameSite=None; Secure` zijn (alleen mogelijk over HTTPS) zodat de browser het nog meestuurt bij cross-origin requests.
+- De API moet CORS toestaan voor het exacte origin van de gehoste frontend, met `AllowCredentials()` (zoals nu al voor de statische site via de `"Frontend"`-policy, maar dan met het productie-origin).
+- Cookie-authenticatie zonder extra maatregelen is gevoelig voor CSRF (een andere site kan een formulier posten en het cookie wordt automatisch meegestuurd). Voor een productie-deployment zou hier een anti-forgery-token (`[ValidateAntiForgeryToken]`/`IAntiforgery`) of een `SameSite=Strict`-cookie met een aparte CSRF-header nodig zijn; voor deze lokale opdracht is dat bewust buiten scope gehouden.
+
 ## Testen
 
 Een apart xUnit-project, `backend.Tests`, zit in dezelfde solution (`backend.sln`) en test via echte HTTP-requests tegen de API (`WebApplicationFactory`).
