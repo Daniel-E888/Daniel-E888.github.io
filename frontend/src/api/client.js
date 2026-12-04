@@ -1,7 +1,10 @@
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, fieldErrors = null) {
     super(message);
     this.status = status;
+    // { FieldName: ["error 1", "error 2"] } from ASP.NET's automatic
+    // [Required]-validation 400 response, or null for anything else.
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -16,7 +19,8 @@ async function request(path, options = {}) {
     return null;
   }
 
-  const isJson = response.headers.get("content-type")?.includes("application/json");
+  // Validation errors come back as "application/problem+json", not "application/json".
+  const isJson = response.headers.get("content-type")?.includes("json");
   const data = isJson ? await response.json() : null;
 
   if (!response.ok) {
@@ -25,7 +29,7 @@ async function request(path, options = {}) {
       data?.title ||
       data?.message ||
       response.statusText;
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, data?.errors ?? null);
   }
 
   return data;

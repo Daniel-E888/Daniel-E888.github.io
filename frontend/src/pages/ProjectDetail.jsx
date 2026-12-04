@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { getProject } from "../api/projects";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { deleteProject, getProject } from "../api/projects";
+import { useAuth } from "../context/AuthContext";
 
 export default function ProjectDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { hasRole } = useAuth();
   const [project, setProject] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | notfound | error | ready
+  const [deleteError, setDeleteError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,6 +50,25 @@ export default function ProjectDetail() {
     return <p role="alert">Project kon niet worden geladen.</p>;
   }
 
+  async function handleDelete() {
+    if (!window.confirm("Dit project verwijderen? Dit kan niet ongedaan worden gemaakt.")) {
+      return;
+    }
+    setDeleteError(null);
+    try {
+      await deleteProject(id);
+      navigate("/projects");
+    } catch (err) {
+      if (err.status === 401) {
+        setDeleteError("Je bent niet (meer) ingelogd. Log opnieuw in om deze actie uit te voeren.");
+      } else if (err.status === 403) {
+        setDeleteError("Je hebt de rol Editor of Admin nodig om deze actie uit te voeren.");
+      } else {
+        setDeleteError(err.message);
+      }
+    }
+  }
+
   return (
     <article>
       <h1>{project.titel}</h1>
@@ -57,6 +80,17 @@ export default function ProjectDetail() {
         </a>
       </p>
       <p>{new Date(project.datum).toLocaleDateString("nl-NL")}</p>
+
+      {hasRole("Editor", "Admin") && (
+        <p>
+          <Link to={`/projects/${id}/edit`}>Bewerken</Link>{" "}
+          <button type="button" onClick={handleDelete}>
+            Verwijderen
+          </button>
+        </p>
+      )}
+      {deleteError && <p role="alert">{deleteError}</p>}
+
       <Link to="/projects">Terug naar projecten</Link>
     </article>
   );
