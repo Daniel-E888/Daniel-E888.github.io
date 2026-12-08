@@ -44,6 +44,7 @@ export default function Layout() {
       </main>
       <footer>
         <p>Gemaakt door Daniël Eekhout (21104727)</p>
+        <p>Gehost op Azure Container Apps</p>
       </footer>
     </>
   );
