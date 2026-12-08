@@ -26,6 +26,24 @@ builder.Services.ConfigureApplicationCookie(options =>
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
     };
+
+    // Explicit (ASP.NET Core Identity already defaults to this): never readable
+    // from JavaScript, only ever sent over the wire.
+    options.Cookie.HttpOnly = true;
+
+    // CSRF-bescherming: de frontend en API zijn in elke omgeving same-origin
+    // voor de browser (lokaal via de Vite-proxy, op Azure via de nginx-proxy
+    // in de frontend-container) — er is dus nooit een legitieme cross-site
+    // reden om dit cookie mee te sturen. Strict zorgt dat de browser dat ook
+    // nooit doet, wat het klassieke CSRF-scenario (een andere site die een
+    // schrijfverzoek met het cookie laat meesturen) volledig blokkeert.
+    options.Cookie.SameSite = SameSiteMode.Strict;
+
+    // SecurePolicy blijft op de default (SameAsRequest) in plaats van Always:
+    // lokaal draait alles nog over gewone HTTP (dotnet run / Vite dev-server),
+    // terwijl op Azure al het verkeer al HTTPS is. SameAsRequest geeft daardoor
+    // in beide gevallen het juiste gedrag: geen Secure-cookie die een browser
+    // over HTTP zou weigeren lokaal, wél een Secure-cookie op Azure.
 });
 
 builder.Services.AddCors(options =>

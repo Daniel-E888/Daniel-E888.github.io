@@ -21,5 +21,6 @@ COPY --from=build /src/dist /usr/share/nginx/html
 # without needing two separate images.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 ENV BACKEND_ORIGIN=backend:8080
+ENV BACKEND_SCHEME=http
 
 EXPOSE 80

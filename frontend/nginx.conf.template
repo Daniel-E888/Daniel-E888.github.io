@@ -9,12 +9,20 @@ server {
     }
 
     # Same-origin API proxy, exactly like the Vite dev-server proxy in
-    # vite.config.js. BACKEND_ORIGIN differs per environment:
-    # - Docker Compose: "backend:8080" (the service name + exposed port)
-    # - Azure Container Apps: "backend" (ingress always abstracts the port)
+    # vite.config.js. BACKEND_ORIGIN/BACKEND_SCHEME differ per environment:
+    # - Docker Compose: http://backend:8080 (plain container-to-container HTTP)
+    # - Azure Container Apps: https://<backend's internal FQDN> (its ingress
+    #   always forces HTTPS and can't be told not to, even for internal-only
+    #   traffic on this subscription's restricted "express" environment tier)
     location /api/ {
-        proxy_pass http://${BACKEND_ORIGIN}/api/;
-        proxy_set_header Host $host;
+        proxy_pass ${BACKEND_SCHEME}://${BACKEND_ORIGIN}/api/;
+        proxy_ssl_server_name on;
+        # Forward the upstream's own host, not the original request's Host header:
+        # Azure Container Apps routes by Host header even after resolving the
+        # backend's IP/SNI, so a mismatched Host (e.g. the frontend's own
+        # hostname) makes its edge hang instead of failing fast. The API itself
+        # doesn't use the Host header for anything, so this is safe either way.
+        proxy_set_header Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_cookie_path / /;
     }

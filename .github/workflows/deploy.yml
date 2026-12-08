@@ -42,16 +42,33 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    # Required for OIDC: GitHub issues a short-lived token this job exchanges
+    # with Azure AD for a login, instead of storing a long-lived credential.
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
+      # Passwordless login: a user-assigned managed identity trusts this exact
+      # repo+branch via a federated credential (no Entra app registration was
+      # possible here — this student tenant blocks directory-level app
+      # registration even for subscription owners, so a managed identity plus
+      # OIDC federation is the workaround; see backend/README.md).
       - name: Log in to Azure
         uses: azure/login@v2
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # Uses the ACR admin account rather than the service principal's own RBAC
+      # rights on the registry: this subscription's restricted "express" tier
+      # doesn't support managed-identity/AAD-based registry auth for Container
+      # Apps, so the admin account is used consistently everywhere for this
+      # project (see backend/README.md for the full explanation).
       - name: Log in to Azure Container Registry
-        run: az acr login --name ${{ env.ACR_LOGIN_SERVER }}
+        run: echo "${{ secrets.ACR_PASSWORD }}" | docker login ${{ env.ACR_LOGIN_SERVER }} -u ${{ secrets.ACR_USERNAME }} --password-stdin
 
       # The commit SHA is used as the image tag (not just "latest") so every
       # deployed version can be traced back to the exact commit that produced it.
