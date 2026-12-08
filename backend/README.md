@@ -1,6 +1,6 @@
 # Portfolio Backend
 
-ASP.NET Core Web API voor het beheren van projecten en blogposts, gebouwd met controller-gebaseerde routing en EF Core als ORM naar SQL Server.
+ASP.NET Core Web API voor het beheren van projecten en blogposts, gebouwd met controller-gebaseerde routing en EF Core als ORM naar PostgreSQL.
 
 ## .NET-versie
 
@@ -38,35 +38,32 @@ Hoe een request voor `GET /api/projects` door de applicatie loopt:
 
 ![Lagendiagram: GET api/projects van request tot response](diagram.png)
 
-Blogposts volgen exact dezelfde laagindeling: `BlogpostsController` -> `BlogpostService` -> dezelfde `PortfolioDbContext` -> SQL Server, en terug als `BlogpostDto`.
+Blogposts volgen exact dezelfde laagindeling: `BlogpostsController` -> `BlogpostService` -> dezelfde `PortfolioDbContext` -> PostgreSQL, en terug als `BlogpostDto`.
 
-## SQL Server configureren
+## PostgreSQL configureren
 
-Dit project vereist **SQL Server (Express volstaat)**, geen MySQL.
+Dit project gebruikt **PostgreSQL** via de `Npgsql.EntityFrameworkCore.PostgreSQL`-provider.
 
-1. Installeer SQL Server Express met een **named instance**. Deze repo gaat uit van de instance-naam `SQLEXPRESS01`.
-2. Pas zo nodig de connection string in `appsettings.json` aan je eigen instance-naam aan:
+> **Waarom PostgreSQL en niet SQL Server?** Dit project begon met SQL Server Express (zie git-historie). Bij het opzetten van de Azure-deployment bleek de Azure for Students-subscription door Azure's eigen anti-fraudebeleid beperkt tot één regio (Poland Central) — en Azure SQL Database wordt in die regio niet aangeboden, terwijl Azure Database for PostgreSQL daar wel beschikbaar is. Dat was de directe aanleiding om over te stappen; verder paste dit toevallig ook bij het lesvoorbeeld (MovieLab), dat ook PostgreSQL gebruikt.
 
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Server=localhost\\SQLEXPRESS01;Database=PortfolioDb;Trusted_Connection=True;TrustServerCertificate=True"
-   }
-   ```
+Lokaal draait de database als Docker-container via `docker compose` (zie de root-`README.md`), dus is er **geen losse PostgreSQL-installatie nodig** op je eigen laptop.
 
-   Heb je een andere instance-naam? Overschrijf de connection string lokaal zonder de repo aan te passen:
-
-   ```
-   dotnet user-secrets init
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\<jouw-instance>;Database=PortfolioDb;Trusted_Connection=True;TrustServerCertificate=True"
-   ```
-
-3. Database aanmaken (migratie wordt uitgevoerd, `PortfolioDb` wordt aangemaakt):
+1. Start de database-container (onderdeel van `docker compose up` vanuit de repo-root).
+2. Database-schema aanmaken (eenmalig, bij een verse database — gebeurt bewust niet automatisch bij het opstarten van de container):
 
    ```
    dotnet ef database update
    ```
 
+   met de omgevingsvariabele `ConnectionStrings__DefaultConnection` gezet naar de containerdatabase, bijvoorbeeld:
+
+   ```
+   Host=localhost;Port=5432;Database=PortfolioDb;Username=postgres;Password=<zelfde wachtwoord als in .env>
+   ```
+
    Blogposts worden automatisch geseed via `HasData` in `PortfolioDbContext.OnModelCreating`.
+
+`appsettings.json` bevat alleen een placeholder-wachtwoord (`CHANGE_ME`) ter documentatie van het verwachte formaat; het echte lokale wachtwoord staat in `.env` (niet gecommit) en wordt door Docker Compose als omgevingsvariabele doorgegeven.
 
 ## Starten
 
@@ -108,7 +105,7 @@ Naast de statische site (`index.html` e.v. in de root van de repo) is er een los
 **Een GET-request (publiek, bv. de projectenlijst):**
 
 ```
-ProjectsList.jsx            GET /api/projects              ProjectsController    ProjectService        SQL Server
+ProjectsList.jsx            GET /api/projects              ProjectsController    ProjectService        PostgreSQL
   (useEffect)      ----->   (credentials: include)  ----->  GetProjects()   -----> ToDto(_context.Projects)  -----> SELECT ...
       <-----  JSON (ProjectDto[])  <-----------------------------------------------------------------------------------┘
 ```
@@ -118,7 +115,7 @@ Er is geen `[Authorize]` op deze route, dus de Identity-cookie-middleware leest 
 **Een schrijf-request (bv. een nieuw project aanmaken, alleen Editor/Admin):**
 
 ```
-ProjectForm.jsx              POST /api/projects              ASP.NET Core        ProjectsController     ProjectService      SQL Server
+ProjectForm.jsx              POST /api/projects              ASP.NET Core        ProjectsController     ProjectService      PostgreSQL
   (handleSubmit)   ----->    (credentials: include,   ----->  cookie-auth   ----->  [Authorize(Roles=    -----> ToEntity +   -----> INSERT ...
                                body: JSON.stringify)            middleware           "Editor,Admin")]            _context.Add
                                                                      |                     |
@@ -153,4 +150,4 @@ dotnet test
 - **Dekking**: alle tien CRUD-routecombinaties (5 routes x projecten en blogposts: `GET` alle, `GET` op id, `POST`, `PUT`, `DELETE`) worden minstens één keer getest, plus registratie en login met de echte Identity-configuratie.
 - **Geteste scenario's per route-groep**: een publieke `GET` zonder authenticatie, een onbekend id (404), een schrijfverzoek zonder aanmelding (401), een schrijfverzoek als Gast (403), ongeldige invoer zoals een ontbrekend verplicht veld (400), en een toegestane schrijfactie als Editor/Admin — waarbij niet alleen de statuscode wordt gecontroleerd, maar ook dat `POST` het item daadwerkelijk aanmaakt (zichtbaar via een volgende `GET`), `PUT` de wijziging doorvoert (zichtbaar via een volgende `GET`) en `DELETE` het item daadwerkelijk verwijdert (volgende `GET` op hetzelfde id geeft 404).
 - **Opbouw**: elke test volgt Arrange/Act/Assert (als losse, becommentarieerde stappen).
-- **Isolatie**: `CustomWebApplicationFactory` vervangt `PortfolioDbContext` door een unieke in-memory database per testrun. De tests raken dus nooit de echte `PortfolioDb` op SQL Server. Rollen toekennen in tests gebeurt rechtstreeks via `UserManager`/`RoleManager` (het testequivalent van `Scripts/AssignRole.sql`, dat specifiek tegen de echte SQL Server-database is geschreven).
+- **Isolatie**: `CustomWebApplicationFactory` vervangt `PortfolioDbContext` door een unieke in-memory database per testrun. De tests raken dus nooit de echte `PortfolioDb` op PostgreSQL. Rollen toekennen in tests gebeurt rechtstreeks via `UserManager`/`RoleManager` (het testequivalent van `Scripts/AssignRole.sql`, dat specifiek tegen de echte PostgreSQL-database is geschreven).

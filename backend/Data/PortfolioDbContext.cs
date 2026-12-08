@@ -18,6 +18,20 @@ public class PortfolioDbContext : IdentityDbContext<IdentityUser>
     {
         base.OnModelCreating(modelBuilder);
 
+        // These are plain business dates ("datum", "publicatiedatum"), not
+        // timezone-sensitive instants, and the API accepts them from clients
+        // without a UTC offset (e.g. "2026-12-08T00:00:00"). PostgreSQL's default
+        // "timestamp with time zone" column requires a UTC-kind DateTime, which
+        // would reject that input; "timestamp without time zone" doesn't care
+        // about DateTimeKind at all, matching SQL Server's datetime2 behaviour.
+        modelBuilder.Entity<Project>()
+            .Property(p => p.Datum)
+            .HasColumnType("timestamp without time zone");
+
+        modelBuilder.Entity<Blogpost>()
+            .Property(b => b.Publicatiedatum)
+            .HasColumnType("timestamp without time zone");
+
         modelBuilder.Entity<Blogpost>().HasData(
             new Blogpost
             {

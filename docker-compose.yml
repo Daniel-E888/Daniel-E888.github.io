@@ -1,21 +1,17 @@
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:16-alpine
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "${DB_SA_PASSWORD}"
+      POSTGRES_DB: PortfolioDb
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
     ports:
-      - "1433:1433"
+      - "5432:5432"
     volumes:
       # Named volume: survives `docker compose down` / container replacement,
       # only removed with an explicit `docker compose down -v`.
-      - db-data:/var/opt/mssql
+      - db-data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d PortfolioDb"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -24,7 +20,7 @@ services:
     build:
       context: ./backend
     environment:
-      ConnectionStrings__DefaultConnection: "Server=db;Database=PortfolioDb;User Id=sa;Password=${DB_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=PortfolioDb;Username=postgres;Password=${DB_PASSWORD}"
     depends_on:
       db:
         condition: service_healthy

@@ -1,6 +1,6 @@
 # Portfolio
 
-React-frontend + ASP.NET Core-API + SQL Server-database, als drie containers via Docker Compose. Zie `backend/README.md` en `frontend/README.md` voor details per laag (codestructuur, authenticatie, testen). Dit bestand beschrijft alleen hoe je het geheel lokaal draait.
+React-frontend + ASP.NET Core-API + PostgreSQL-database, als drie containers via Docker Compose. Zie `backend/README.md` en `frontend/README.md` voor details per laag (codestructuur, authenticatie, testen — inclusief waarom dit project PostgreSQL gebruikt in plaats van de oorspronkelijke SQL Server). Dit bestand beschrijft alleen hoe je het geheel lokaal draait.
 
 ## Vereisten
 
@@ -9,14 +9,14 @@ React-frontend + ASP.NET Core-API + SQL Server-database, als drie containers via
 
 ## Starten
 
-1. Kopieer `.env.example` naar `.env` en vul een eigen wachtwoord in voor `DB_SA_PASSWORD`. Dit bestand staat in `.gitignore` en wordt dus nooit meegecommit.
+1. Kopieer `.env.example` naar `.env` en vul een eigen wachtwoord in voor `DB_PASSWORD`. Dit bestand staat in `.gitignore` en wordt dus nooit meegecommit.
 2. Bouw en start alle drie de services:
 
    ```
    docker compose up -d --build
    ```
 
-   - `db`: SQL Server, met een **named volume** (`db-data`) voor `/var/opt/mssql`, zodat data blijft bestaan als de container wordt vervangen.
+   - `db`: PostgreSQL, met een **named volume** (`db-data`) voor `/var/lib/postgresql/data`, zodat data blijft bestaan als de container wordt vervangen.
    - `backend`: de API, luistert binnen het Docker-netwerk op poort 8080, naar buiten gemapt op `localhost:5231`.
    - `frontend`: de React-productiebuild, geserveerd door nginx, dat `/api/...`-requests doorstuurt naar `backend` (zelfde origin voor de browser, dus geen CORS nodig). Naar buiten gemapt op `localhost:5173`.
 
@@ -24,12 +24,18 @@ React-frontend + ASP.NET Core-API + SQL Server-database, als drie containers via
 
    ```
    cd backend
-   ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=PortfolioDb;User Id=sa;Password=<zelfde wachtwoord als in .env>;TrustServerCertificate=True" dotnet ef database update
+   ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=PortfolioDb;Username=postgres;Password=<zelfde wachtwoord als in .env>" dotnet ef database update
    ```
 
    (PowerShell: zet de omgevingsvariabele met `$env:ConnectionStrings__DefaultConnection = "..."` vóór het `dotnet ef database update`-commando.)
 
-4. Open `http://localhost:5173` in de browser.
+4. Editor/Admin-rol toekennen aan een geregistreerde gebruiker: zie `backend/README.md` → "Lokale roltoekenning", met `backend/Scripts/AssignRole.sql` (nu in PostgreSQL-syntax), uit te voeren via:
+
+   ```
+   docker compose exec -T db psql -U postgres -d PortfolioDb < backend/Scripts/AssignRole.sql
+   ```
+
+5. Open `http://localhost:5173` in de browser.
 
 ## Data overleeft het vervangen van containers
 
