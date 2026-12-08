@@ -9,9 +9,11 @@ server {
     }
 
     # Same-origin API proxy, exactly like the Vite dev-server proxy in
-    # vite.config.js. "backend" is the service name from docker-compose.yml.
+    # vite.config.js. BACKEND_ORIGIN differs per environment:
+    # - Docker Compose: "backend:8080" (the service name + exposed port)
+    # - Azure Container Apps: "backend" (ingress always abstracts the port)
     location /api/ {
-        proxy_pass http://backend:8080/api/;
+        proxy_pass http://${BACKEND_ORIGIN}/api/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_cookie_path / /;
