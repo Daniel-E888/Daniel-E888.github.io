@@ -21,7 +21,7 @@ export default function ProjectDetail() {
         setProject(data);
         setStatus("ready");
       } catch (err) {
-        // A newer request (for a different id) aborted this one - the newer
+        // A newer request (for a different id) aborted this one — the newer
         // effect run already owns the UI, so this stale result is dropped.
         if (err.name === "AbortError") return;
         setStatus(err.status === 404 ? "notfound" : "error");

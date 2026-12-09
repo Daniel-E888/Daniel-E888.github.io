@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-De dev-server draait op `http://localhost:5173`. Elk verzoek naar `/api/...` wordt door Vite's dev-proxy (`vite.config.js`) doorgestuurd naar de backend op port 5231 - hierdoor draaien frontend en API voor de browser op hetzelfde origin en is er in development geen CORS-configuratie nodig.
+De dev-server draait op `http://localhost:5173`. Elk verzoek naar `/api/...` wordt door Vite's dev-proxy (`vite.config.js`) doorgestuurd naar de backend op port 5231 — hierdoor draaien frontend en API voor de browser op hetzelfde origin en is er in development geen CORS-configuratie nodig.
 
 ## Structuur
 
@@ -30,6 +30,6 @@ Login/logout verlopen via dezelfde cookie-gebaseerde ASP.NET Core Identity-route
 
 ## Belangrijk: geen secrets in de frontend
 
-Er staan geen wachtwoorden, API-keys of andere geheimen in de frontendcode. Alle gevoelige logica (wachtwoordvalidatie, rolcontrole) gebeurt server-side in de API; de frontend verbergt UI-elementen alleen voor het gebruiksgemak - de API wijst niet-geautoriseerde verzoeken sowieso af met 401/403.
+Er staan geen wachtwoorden, API-keys of andere geheimen in de frontendcode. Alle gevoelige logica (wachtwoordvalidatie, rolcontrole) gebeurt server-side in de API; de frontend verbergt UI-elementen alleen voor het gebruiksgemak — de API wijst niet-geautoriseerde verzoeken sowieso af met 401/403.
 
 Zie `../backend/README.md` voor hoe frontend, API en database samen werken, en voor cookie/CSRF-overwegingen bij een eventuele deployment.

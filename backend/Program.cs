@@ -33,7 +33,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     // CSRF-bescherming: de frontend en API zijn in elke omgeving same-origin
     // voor de browser (lokaal via de Vite-proxy, op Azure via de nginx-proxy
-    // in de frontend-container) - er is dus nooit een legitieme cross-site
+    // in de frontend-container) — er is dus nooit een legitieme cross-site
     // reden om dit cookie mee te sturen. Strict zorgt dat de browser dat ook
     // nooit doet, wat het klassieke CSRF-scenario (een andere site die een
     // schrijfverzoek met het cookie laat meesturen) volledig blokkeert.
