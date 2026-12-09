@@ -52,7 +52,7 @@ jobs:
 
       # Passwordless login: a user-assigned managed identity trusts this exact
       # repo+branch via a federated credential (no Entra app registration was
-      # possible here — this student tenant blocks directory-level app
+      # possible here - this student tenant blocks directory-level app
       # registration even for subscription owners, so a managed identity plus
       # OIDC federation is the workaround; see backend/README.md).
       - name: Log in to Azure
