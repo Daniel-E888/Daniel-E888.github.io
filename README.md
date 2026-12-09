@@ -1,6 +1,6 @@
 # Portfolio
 
-React-frontend + ASP.NET Core-API + PostgreSQL-database, als drie containers via Docker Compose. Zie `backend/README.md` en `frontend/README.md` voor details per laag (codestructuur, authenticatie, testen — inclusief waarom dit project PostgreSQL gebruikt in plaats van de oorspronkelijke SQL Server). Dit bestand beschrijft alleen hoe je het geheel lokaal draait.
+React-frontend + ASP.NET Core-API + PostgreSQL-database, als drie containers via Docker Compose. Zie `backend/README.md` en `frontend/README.md` voor details per laag (codestructuur, authenticatie, testen - inclusief waarom dit project PostgreSQL gebruikt in plaats van de oorspronkelijke SQL Server). Dit bestand beschrijft alleen hoe je het geheel lokaal draait.
 
 ## Vereisten
 
@@ -39,7 +39,7 @@ React-frontend + ASP.NET Core-API + PostgreSQL-database, als drie containers via
 
 ## Data overleeft het vervangen van containers
 
-Getest door een project aan te maken, daarna `docker compose down` gevolgd door `docker compose up -d` (alle drie de containers volledig verwijderd en opnieuw aangemaakt) — het project bestond nog steeds, omdat alleen de container is vervangen, niet het volume. Dit gaat pas verloren bij een expliciete `docker compose down -v`.
+Getest door een project aan te maken, daarna `docker compose down` gevolgd door `docker compose up -d` (alle drie de containers volledig verwijderd en opnieuw aangemaakt) - het project bestond nog steeds, omdat alleen de container is vervangen, niet het volume. Dit gaat pas verloren bij een expliciete `docker compose down -v`.
 
 ## Stoppen
 
@@ -66,8 +66,8 @@ Beide Container Apps draaien in dezelfde Container Apps-omgeving en spreken elka
 
 Eén GitHub Actions-workflow, met twee jobs:
 
-1. **`test`** — draait bij elke push naar `main` (en handmatig via `workflow_dispatch`): `dotnet test` op de backend-testsuite, en `npm run build` voor de frontend. Faalt een van beide, dan stopt de workflow hier.
-2. **`build-and-deploy`** — alleen gestart als `test` is geslaagd (`needs: test`): logt in op Azure (OIDC, geen wachtwoord, zie onder) en op de Container Registry, bouwt beide Dockerfiles, pusht ze naar de registry met **twee tags**: `latest` én de volledige commit-SHA (`github.sha`). Daarna wordt elke Container App bijgewerkt (`az containerapp update --image ...:<sha>`) naar precies die SHA-tag. Omdat elke deploy een exacte commit-SHA als image-tag heeft, is elke live versie altijd terug te herleiden naar de commit die hem heeft gebouwd.
+1. **`test`** - draait bij elke push naar `main` (en handmatig via `workflow_dispatch`): `dotnet test` op de backend-testsuite, en `npm run build` voor de frontend. Faalt een van beide, dan stopt de workflow hier.
+2. **`build-and-deploy`** - alleen gestart als `test` is geslaagd (`needs: test`): logt in op Azure (OIDC, geen wachtwoord, zie onder) en op de Container Registry, bouwt beide Dockerfiles, pusht ze naar de registry met **twee tags**: `latest` én de volledige commit-SHA (`github.sha`). Daarna wordt elke Container App bijgewerkt (`az containerapp update --image ...:<sha>`) naar precies die SHA-tag. Omdat elke deploy een exacte commit-SHA als image-tag heeft, is elke live versie altijd terug te herleiden naar de commit die hem heeft gebouwd.
 
 De test-job deployt niets en draait sowieso niet met Azure-rechten; alleen de deploy-job heeft die.
 
@@ -91,14 +91,14 @@ Benodigde GitHub-secrets (Settings → Secrets and variables → Actions):
 
 ### Andere beperkingen van dit (Azure for Students) abonnement, en de omzeilingen
 
-- **Regio-restrictie**: een gloednieuw abonnement mag van Azure maar in een beperkte set regio's resources aanmaken (`RequestDisallowedByAzure` in bijna elke regio). Niet oplosbaar via een self-service quota-aanvraag (Azure for Students komt daar niet voor in aanmerking) — opgelost door regio's te testen tot er één werkte: **Poland Central**.
-- **SQL Server → PostgreSQL**: Azure SQL Database was in Poland Central niet beschikbaar (`RegionDoesNotAllowProvisioning`), PostgreSQL Flexible Server wel. Vandaar de overstap op databasemotor — zie `backend/README.md` voor wat daarvoor in de code is aangepast.
-- **Express-tier Container Apps-omgeving**: geen Log Analytics-logbestemming by default (`--logs-destination none`), geen `--allow-insecure` op ingress (`ExpressAllowInsecureNotSupported` — opgelost via `BACKEND_SCHEME=https` in nginx in plaats van http-ingress toestaan), en interne short-name DNS-resolutie tussen apps werkte niet betrouwbaar (opgelost door de volledige interne FQDN van de backend-app te gebruiken in plaats van alleen `backend`).
+- **Regio-restrictie**: een gloednieuw abonnement mag van Azure maar in een beperkte set regio's resources aanmaken (`RequestDisallowedByAzure` in bijna elke regio). Niet oplosbaar via een self-service quota-aanvraag (Azure for Students komt daar niet voor in aanmerking) - opgelost door regio's te testen tot er één werkte: **Poland Central**.
+- **SQL Server → PostgreSQL**: Azure SQL Database was in Poland Central niet beschikbaar (`RegionDoesNotAllowProvisioning`), PostgreSQL Flexible Server wel. Vandaar de overstap op databasemotor - zie `backend/README.md` voor wat daarvoor in de code is aangepast.
+- **Express-tier Container Apps-omgeving**: geen Log Analytics-logbestemming by default (`--logs-destination none`), geen `--allow-insecure` op ingress (`ExpressAllowInsecureNotSupported` - opgelost via `BACKEND_SCHEME=https` in nginx in plaats van http-ingress toestaan), en interne short-name DNS-resolutie tussen apps werkte niet betrouwbaar (opgelost door de volledige interne FQDN van de backend-app te gebruiken in plaats van alleen `backend`).
 - **Host-header routing**: Azure Container Apps routeert verkeer op de edge (deels) op basis van de `Host`-header, ook nadat het juiste backend-IP/SNI al is bepaald. Stuurde nginx de originele `Host` van de browser door (de hostnaam van de frontend-app), dan bleef het request hangen in plaats van netjes te falen. Opgelost door in `nginx.conf.template` `proxy_set_header Host $proxy_host;` te gebruiken (de hostnaam van de backend zelf) in plaats van `$host`. De API gebruikt de `Host`-header zelf nergens voor, dus dit is functioneel geen verlies.
 
 ### Secrets en schema op Azure
 
-De connectiestring naar de PostgreSQL Flexible Server staat als omgevingsvariabele (`ConnectionStrings__DefaultConnection`) op de backend Container App, niet in de broncode. Het schema is **eenmalig handmatig** aangemaakt met dezelfde EF Core-migraties als lokaal, gericht op de Azure-connectiestring in plaats van `localhost` (zie stap 3 hierboven, maar dan met het Azure-wachtwoord/-hostnaam) — dit gebeurt bewust niet automatisch bij elke deploy.
+De connectiestring naar de PostgreSQL Flexible Server staat als omgevingsvariabele (`ConnectionStrings__DefaultConnection`) op de backend Container App, niet in de broncode. Het schema is **eenmalig handmatig** aangemaakt met dezelfde EF Core-migraties als lokaal, gericht op de Azure-connectiestring in plaats van `localhost` (zie stap 3 hierboven, maar dan met het Azure-wachtwoord/-hostnaam) - dit gebeurt bewust niet automatisch bij elke deploy.
 
 ### Kosten laag houden
 
